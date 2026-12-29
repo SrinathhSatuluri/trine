@@ -27,6 +27,9 @@ add_library(trine_core src/log.cpp src/network.cpp src/cluster.cpp src/simulatio
 target_include_directories(trine_core PUBLIC include)
 target_link_libraries(trine_core PUBLIC trine_options)
 
+add_executable(trine app/main.cpp)
+target_link_libraries(trine PRIVATE trine_core)
+
 enable_testing()
 foreach(name IN ITEMS log network cluster simulation)
     add_executable(${name}_test tests/${name}_test.cpp)
