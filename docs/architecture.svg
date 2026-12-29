@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" font-family="Georgia, serif" role="img" aria-label="Writes go to the primary, cross a simulated network to two backups, and a check compares what was saved with what survived.">
+  <rect width="900" height="330" rx="10" fill="#ffffff"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#59616e"/></marker>
+  </defs>
+  <g fill="none" stroke="#59616e" stroke-width="1.6" marker-end="url(#a)">
+    <path d="M200 96H252"/>
+    <path d="M420 96H472"/>
+    <path d="M640 82L692 66"/>
+    <path d="M640 116L692 136"/>
+    <path d="M336 136V228"/>
+    <path d="M780 176V256H642"/>
+  </g>
+  <g fill="#ffffff" stroke="#c8d0db" stroke-width="1.5">
+    <rect x="30" y="56" width="170" height="80" rx="8"/>
+    <rect x="472" y="56" width="168" height="80" rx="8"/>
+  </g>
+  <g fill="#eef4fa" stroke="#0b4f8a" stroke-width="1.5">
+    <rect x="254" y="56" width="166" height="80" rx="8"/>
+    <rect x="694" y="36" width="172" height="58" rx="8"/>
+    <rect x="694" y="116" width="172" height="58" rx="8"/>
+  </g>
+  <rect x="254" y="230" width="386" height="64" rx="8" fill="#fff5f5" stroke="#c1121f" stroke-width="1.5"/>
+  <g text-anchor="middle" fill="#10131a" font-size="18" font-weight="600">
+    <text x="115" y="92">Seed</text><text x="337" y="92">Primary</text><text x="556" y="92">Network</text>
+    <text x="780" y="62">Backup 1</text><text x="780" y="142">Backup 2</text><text x="447" y="258">Check after failover</text>
+  </g>
+  <g text-anchor="middle" fill="#59616e" font-size="14">
+    <text x="115" y="115">picks the scenario</text><text x="337" y="115">log and ack rule</text><text x="556" y="115">drops, delays, reorders</text>
+    <text x="780" y="82">log</text><text x="780" y="162">log</text><text x="447" y="280">is every saved entry in the new primary's log?</text>
+    <text x="298" y="188" fill="#59616e">saved</text><text x="742" y="222">promoted</text>
+  </g>
+</svg>
