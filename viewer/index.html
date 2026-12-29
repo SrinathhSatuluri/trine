@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>trine crash simulation</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #0f1217);
+        --ink: light-dark(#10131a, #eceff4);
+        --mute: light-dark(#59616e, #a0a9b8);
+        --line: light-dark(#d8dde5, #2b323d);
+        --blue: light-dark(#0b4f8a, #6db3ee);
+        --red: light-dark(#c1121f, #ff5a5f);
+        --tint: light-dark(#eef4fa, #18212d);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 Literata,
+          Georgia,
+          serif;
+        overflow-x: clip;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 22px 20px 40px;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 44px);
+        line-height: 1.05;
+        font-weight: 600;
+        margin: 0 0 6px;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 20px;
+        line-height: 1.25;
+        font-weight: 600;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+        max-width: 68ch;
+      }
+      .mute {
+        color: var(--mute);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 44px;
+        padding: 6px 14px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--blue);
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Kill the main server. Does saved data survive?</h1>
+      <p class="mute">
+        Each dot is one real run of the engine on a simulated network. The same 400 crashes play
+        under three sets of rules.
+      </p>
+      <style>
+        #rules {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+          margin: 18px 0 0;
+        }
+        #rules button {
+          text-align: left;
+          padding: 10px 14px;
+          line-height: 1.3;
+        }
+        #rules b {
+          display: block;
+          font-weight: 600;
+        }
+        #rules span {
+          font-size: 14px;
+          color: var(--mute);
+        }
+        #rules [aria-pressed="true"] {
+          background: var(--tint);
+          border-color: var(--blue);
+        }
+        .two {
+          display: grid;
+          grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+          gap: 28px;
+          margin-top: 10px;
+        }
+        #cube {
+          display: block;
+          width: 100%;
+          height: min(60vh, 560px);
+          min-height: 360px;
+          touch-action: pan-y;
+          cursor: grab;
+        }
+        #cube:active {
+          cursor: grabbing;
+        }
+        .bar {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+        }
+        .bar input {
+          flex: 1;
+          accent-color: var(--blue);
+          height: 44px;
+        }
+        #play {
+          width: 92px;
+        }
+        #say {
+          min-height: 3em;
+          margin-top: 4px;
+        }
+        #say b {
+          color: var(--red);
+          font-weight: 600;
+        }
+        @media (max-width: 860px) {
+          .two {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          #cube {
+            height: 400px;
+          }
+        }
+        @media (max-width: 560px) {
+          #rules {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 6px;
+          }
+        }
+      </style>
+      <div id="rules" role="group" aria-label="Rules"></div>
+      <div class="two">
+        <section>
+          <canvas
+            id="cube"
+            role="img"
+            aria-label="Rotating cube of 400 crashes. Network delay, dropped messages and write speed are the three axes."
+          ></canvas>
+          <div class="bar">
+            <button id="play">Pause</button
+            ><input
+              id="scrub"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="Position in the run"
+            />
+          </div>
+          <p id="say" aria-live="off"></p>
+          <p class="mute" style="font-size: 14px">
+            Drag to rotate. Click a dot to replay it. The blue sheets mark where the chance of
+            losing data is 10, 25, 50 and 75 percent, darker meaning higher. They come from 2,000
+            engine runs at each grid point.
+          </p>
+        </section>
+        <style>
+          #one {
+            border-top: 2px solid var(--ink);
+            padding-top: 12px;
+          }
+          .srv {
+            margin-top: 12px;
+          }
+          .srv header {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 15px;
+          }
+          .cells {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 3px;
+            margin-top: 4px;
+          }
+          .cells i {
+            font:
+              13px/30px Literata,
+              serif;
+            height: 30px;
+            text-align: center;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            color: var(--mute);
+          }
+          .cells i.on {
+            background: var(--blue);
+            border-color: var(--blue);
+            color: var(--bg);
+          }
+          .cells i.lost {
+            border: 2px solid var(--red);
+            color: var(--red);
+            line-height: 27px;
+            font-weight: 600;
+          }
+          .cells i.none {
+            visibility: hidden;
+          }
+          .srv.dead {
+            opacity: 0.3;
+          }
+          .srv .tag {
+            color: var(--blue);
+          }
+          .srv.dead .tag {
+            color: var(--red);
+          }
+          .cells i.told {
+            background: var(--tint);
+            border-color: var(--blue);
+            color: var(--ink);
+          }
+          #ev {
+            margin-top: 14px;
+            min-height: 3em;
+          }
+          #ev b {
+            color: var(--red);
+            font-weight: 600;
+          }
+          #one .bar {
+            margin-top: 8px;
+            flex-wrap: wrap;
+          }
+        </style>
+        <section id="one">
+          <h2 id="h2"></h2>
+          <p class="mute" id="cond" style="font-size: 14px"></p>
+          <div id="srv"></div>
+          <p id="ev"></p>
+          <div class="bar">
+            <button id="again">Replay this crash</button><button id="next">Next lost crash</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script src="data.js"></script>
+    <script>
+      {
+        const D = window.TRINE,
+          R = D.runs,
+          [NT, ND, NP, NW] = D.dim,
+          $ = (i) => document.getElementById(i);
+        const RULES = [
+          { t: "Main server has it", s: "Either backup takes over" },
+          { t: "Two servers have it", s: "Either backup takes over" },
+          { t: "Two servers have it", s: "The fullest log takes over" },
+        ];
+        const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+        const lostIn = (r, k) => r.o[k][0] > r.o[k][1],
+          total = (k) => R.filter((r) => lostIn(r, k)).length;
+        RULES.forEach((q, k) => (q.n = total(k)));
+
+        // Engine events: [time, kind, backup, entry]. Kinds: 0 write, 1 drop, 2 store, 3 saved, 4 crash, 5 promote.
+        for (const r of R) {
+          r.ev = [];
+          for (let i = 0; i < r.e.length; i += 4) r.ev.push(r.e.slice(i, i + 4));
+          r.q = [r.d / 40, r.p / 0.6, 1 - (r.w - 2) / 38];
+        }
+        const stateAt = (r, k, t) => {
+          let wrote = 0,
+            told = 0,
+            b = [0, 0];
+          for (const [at, kind, who, n] of r.ev) {
+            if (at > t) break;
+            if (kind === 0) wrote = n;
+            else if (kind === 2) b[who] = n;
+            else if (kind === 3) told = n;
+          }
+          return { wrote, told: k ? told : wrote, b };
+        };
+        // Exposed: something reported saved is not yet on the backup that would take over.
+        const STEPS = 120;
+        for (const r of R)
+          r.risk = [0, 1, 2].map((k) =>
+            Array.from({ length: STEPS + 1 }, (_, i) => {
+              const s = stateAt(r, k, (i / STEPS) * (r.c - 1));
+              return s.told > (k === 2 ? Math.max(...s.b) : s.b[r.o[k][2]]);
+            }),
+          );
+
+        // Loss chance volume, lightly smoothed, sampled on a finer grid.
+        const vol = (() => {
+          const src = D.loss,
+            at = (k, t, d, p, w) => src[(((k * NT + t) * ND + d) * NP + p) * NW + w],
+            cl = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v),
+            out = [];
+          for (let k = 0; k < 2; k++)
+            for (let t = 0; t < NT; t++) {
+              const a = new Float32Array(ND * NP * NW);
+              for (let d = 0; d < ND; d++)
+                for (let p = 0; p < NP; p++)
+                  for (let w = 0; w < NW; w++) {
+                    let s = 0,
+                      m = 0;
+                    for (let i = -1; i < 2; i++)
+                      for (let j = -1; j < 2; j++)
+                        for (let l = -1; l < 2; l++) {
+                          const g = (i ? 1 : 2) * (j ? 1 : 2) * (l ? 1 : 2);
+                          s += g * at(k, t, cl(d + i, ND), cl(p + j, NP), cl(w + l, NW));
+                          m += g;
+                        }
+                    a[(d * NP + p) * NW + w] = s / m / 1000;
+                  }
+              out.push(a);
+            }
+          return out;
+        })();
+        const G = 26,
+          LEVELS = [0.1, 0.25, 0.5, 0.75],
+          col = new Float32Array(NW),
+          buf = new Float32Array(ND * NP * NW);
+        function fillVol(mix, time) {
+          let t = 0;
+          while (t < NT - 2 && D.T[t + 1] < time) t++;
+          const f = Math.max(0, Math.min(1, (time - D.T[t]) / (D.T[t + 1] - D.T[t]))),
+            A = vol[t],
+            B = vol[t + 1],
+            C = vol[NT + t],
+            E = vol[NT + t + 1];
+          for (let i = 0; i < buf.length; i++)
+            buf[i] = mix[0] * (A[i] + (B[i] - A[i]) * f) + mix[1] * (C[i] + (E[i] - C[i]) * f);
+        }
+        function sheet(L) {
+          const z = new Float32Array((G + 1) * (G + 1));
+          for (let a = 0; a <= G; a++)
+            for (let b = 0; b <= G; b++) {
+              const x = (a / G) * (ND - 1),
+                y = (b / G) * (NP - 1),
+                i = Math.min(ND - 2, x | 0),
+                j = Math.min(NP - 2, y | 0),
+                u = x - i,
+                v = y - j;
+              for (let w = 0; w < NW; w++) {
+                const q = (d, p) => buf[(d * NP + p) * NW + w];
+                col[w] =
+                  (q(i, j) * (1 - v) + q(i, j + 1) * v) * (1 - u) +
+                  (q(i + 1, j) * (1 - v) + q(i + 1, j + 1) * v) * u;
+              }
+              let h = NaN;
+              if (col[0] >= L) {
+                h = 0;
+                for (let w = 1; w < NW; w++)
+                  if (col[w] < L) {
+                    h = 1 - (w - 1 + (col[w - 1] - L) / (col[w - 1] - col[w])) / (NW - 1);
+                    break;
+                  }
+              }
+              z[a * (G + 1) + b] = h;
+            }
+          return z;
+        }
+
+        const cv = $("cube"),
+          cx = cv.getContext("2d");
+        let W = 0,
+          H = 0,
+          az = -0.9,
+          el = 0.36,
+          drag = null,
+          spin = !still;
+        const size = () => {
+          const s = devicePixelRatio || 1;
+          W = cv.clientWidth;
+          H = cv.clientHeight;
+          cv.width = W * s;
+          cv.height = H * s;
+          cx.setTransform(s, 0, 0, s, 0, 0);
+        };
+        let cam = {};
+        function aim() {
+          cam = {
+            ca: Math.cos(az),
+            sa: Math.sin(az),
+            ce: Math.cos(el),
+            se: Math.sin(el),
+            s: Math.min(W * 0.98, H * 1.12) * 0.565,
+          };
+        }
+        function P(x, y, z) {
+          x -= 0.5;
+          y -= 0.5;
+          z -= 0.5;
+          const a = x * cam.ca - y * cam.sa,
+            b = x * cam.sa + y * cam.ca,
+            d = b * cam.ce - z * cam.se,
+            h = b * cam.se + z * cam.ce,
+            f = 3.2 / (3.2 + d);
+          return [W / 2 + a * f * cam.s, H * 0.485 - h * f * cam.s, d];
+        }
+        const line = (a, b) => {
+          const p = P(...a),
+            q = P(...b);
+          cx.beginPath();
+          cx.moveTo(p[0], p[1]);
+          cx.lineTo(q[0], q[1]);
+          cx.stroke();
+        };
+        let ink = {};
+        const theme = () => {
+          const probe = document.createElement("i");
+          document.body.append(probe);
+          for (const n of ["bg", "ink", "mute", "line", "blue", "red"]) {
+            probe.style.color = `var(--${n})`;
+            ink[n] = getComputedStyle(probe).color;
+          }
+          probe.remove();
+        };
+
+        const RUN = 8,
+          END = 13;
+        let rule = 0,
+          u = 0,
+          playing = !still,
+          mix = [1, 0],
+          sel = R.find((r) => r.s === 29),
+          auto = true;
+        if (still) u = END - 0.01;
+        function label(txt, x, y, z, o = {}) {
+          const p = P(x, y, z),
+            c = P(0.5, 0.5, 0.5),
+            k = o.push || 16,
+            l = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1;
+          cx.fillStyle = o.c || ink.mute;
+          cx.font = `${o.b ? 600 : 400} ${o.s || 13}px Literata, Georgia, serif`;
+          cx.textAlign = "center";
+          cx.textBaseline = "middle";
+          const half = cx.measureText(txt).width / 2 + 2;
+          cx.fillText(
+            txt,
+            Math.max(half, Math.min(W - half, p[0] + ((p[0] - c[0]) / l) * k)),
+            Math.min(H - 8, p[1] + ((p[1] - c[1]) / l) * k),
+          );
+        }
+        function draw() {
+          aim();
+          cx.clearRect(0, 0, W, H);
+          const tau = Math.min(1, u / RUN),
+            shown = Math.max(0, Math.min(1, (u - RUN - 0.4) / 0.8));
+          // Panes and grid on the far sides.
+          const fx = P(0, 0.5, 0.5)[2] > P(1, 0.5, 0.5)[2] ? 0 : 1,
+            fy = P(0.5, 0, 0.5)[2] > P(0.5, 1, 0.5)[2] ? 0 : 1;
+          cx.strokeStyle = ink.line;
+          cx.lineWidth = 1;
+          for (let i = 0; i <= 4; i++) {
+            const g = i / 4;
+            line([g, 0, 0], [g, 1, 0]);
+            line([0, g, 0], [1, g, 0]);
+            line([fx, g, 0], [fx, g, 1]);
+            line([fx, 0, g], [fx, 1, g]);
+            line([g, fy, 0], [g, fy, 1]);
+            line([0, fy, g], [1, fy, g]);
+          }
+          // Loss chance sheets.
+          fillVol(mix, tau * 200);
+          LEVELS.forEach((L, n) => {
+            const z = sheet(L),
+              pt = new Array(z.length);
+            for (let a = 0; a <= G; a++)
+              for (let b = 0; b <= G; b++) {
+                const i = a * (G + 1) + b;
+                pt[i] = z[i] === z[i] ? P(a / G, b / G, z[i]) : null;
+              }
+            cx.fillStyle = cx.strokeStyle = ink.blue;
+            cx.globalAlpha = 0.07 + n * 0.05;
+            cx.beginPath();
+            for (let a = 0; a < G; a++)
+              for (let b = 0; b < G; b++) {
+                const i = a * (G + 1) + b,
+                  q = [pt[i], pt[i + 1], pt[i + G + 2], pt[i + G + 1]];
+                if (q.every(Boolean)) {
+                  cx.moveTo(q[0][0], q[0][1]);
+                  for (let m = 1; m < 4; m++) cx.lineTo(q[m][0], q[m][1]);
+                  cx.closePath();
+                }
+              }
+            cx.fill("nonzero");
+            cx.globalAlpha = 0.22 + n * 0.13;
+            cx.lineWidth = 0.8;
+            cx.beginPath();
+            for (let a = 0; a <= G; a++)
+              for (let b = 0; b <= G; b++) {
+                const i = a * (G + 1) + b,
+                  p = pt[i];
+                if (!p) continue;
+                for (const q of [b < G && pt[i + 1], a < G && pt[i + G + 1]])
+                  if (q) {
+                    cx.moveTo(p[0], p[1]);
+                    cx.lineTo(q[0], q[1]);
+                  }
+              }
+            cx.stroke();
+          });
+          cx.globalAlpha = 1;
+          // Dots, far to near.
+          const step = Math.min(STEPS, Math.round(tau * STEPS));
+          let risky = 0;
+          const dots = R.map((r) => {
+            const p = P(...r.q);
+            r.at = p;
+            return r;
+          }).sort((a, b) => b.at[2] - a.at[2]);
+          for (const r of dots) {
+            const [x, y] = r.at,
+              bad = lostIn(r, rule),
+              open = r.risk[rule][step];
+            risky += open;
+            if (shown > 0) {
+              if (bad) {
+                const f = P(r.q[0], r.q[1], 0);
+                cx.globalAlpha = 0.25 * shown;
+                cx.strokeStyle = ink.red;
+                cx.lineWidth = 1;
+                cx.beginPath();
+                cx.moveTo(x, y);
+                cx.lineTo(f[0], f[1]);
+                cx.stroke();
+                cx.globalAlpha = 1;
+                cx.fillStyle = ink.red;
+                cx.beginPath();
+                cx.arc(x, y, 2.4 + 2.8 * shown, 0, 7);
+                cx.fill();
+                cx.strokeStyle = ink.bg;
+                cx.stroke();
+              } else {
+                cx.globalAlpha = 0.75 - 0.35 * shown;
+                cx.fillStyle = ink.mute;
+                cx.beginPath();
+                cx.arc(x, y, 2.2, 0, 7);
+                cx.fill();
+              }
+            } else {
+              cx.globalAlpha = open ? 1 : 0.75;
+              cx.fillStyle = open ? ink.bg : ink.mute;
+              cx.beginPath();
+              cx.arc(x, y, open ? 3.6 : 2.4, 0, 7);
+              cx.fill();
+              if (open) {
+                cx.strokeStyle = ink.red;
+                cx.lineWidth = 1.6;
+                cx.stroke();
+              }
+            }
+          }
+          cx.globalAlpha = 1;
+          cx.strokeStyle = ink.ink;
+          cx.lineWidth = 2;
+          cx.beginPath();
+          cx.arc(sel.at[0], sel.at[1], 9, 0, 7);
+          cx.stroke();
+          // Axis names sit on the near bottom edges and one upright edge.
+          const nx = 1 - fx,
+            ny = 1 - fy;
+          cx.strokeStyle = ink.mute;
+          cx.lineWidth = 1.2;
+          line([0, ny, 0], [1, ny, 0]);
+          line([nx, 0, 0], [nx, 1, 0]);
+          const up = P(fx, ny, 0)[0] < P(nx, fy, 0)[0] ? [fx, ny] : [nx, fy];
+          line([...up, 0], [...up, 1]);
+          label("0", 0.04, ny, 0);
+          label("40", 0.94, ny, 0);
+          label("Network delay", 0.5, ny, 0, { c: ink.ink, s: 15, push: 30 });
+          label("0%", nx, 0.06, 0);
+          label("60%", nx, 0.94, 0);
+          label("Messages dropped", nx, 0.5, 0, { c: ink.ink, s: 15, push: 36 });
+          label("Busy", ...up, 1, { push: 18 });
+          label("Quiet", ...up, 0.06, { push: 26 });
+          label("Writes", ...up, 0.55, { c: ink.ink, s: 15, push: 32 });
+          $("scrub").value = (u / END) * 1000;
+          const n = RULES[rule].n;
+          $("say").innerHTML =
+            shown > 0
+              ? n
+                ? `Main server is dead. <b>${n} of 400 crashes lost data</b> the client was told was saved.`
+                : "Main server is dead. All 400 crashes kept everything the client was told was saved."
+              : `Servers are copying messages. Right now ${risky} of 400 runs have saved data missing from the backup that would take over${risky ? ", shown as hollow red dots" : ""}.`;
+        }
+
+        function pickRule(k, by) {
+          rule = k;
+          u = 0;
+          if (by) {
+            auto = false;
+            playing = true;
+            if (still) {
+              u = END - 0.01;
+              playing = false;
+            }
+          }
+          [...$("rules").children].forEach((b, i) => b.setAttribute("aria-pressed", i === k));
+          $("play").textContent = playing ? "Pause" : "Play";
+          one();
+        }
+        $("rules").innerHTML = RULES.map(
+          (q) =>
+            `<button><b>Saved when: ${q.t.toLowerCase()}</b><span>${q.s}. ${q.n} of 400 lost data.</span></button>`,
+        ).join("");
+        [...$("rules").children].forEach((b, k) => (b.onclick = () => pickRule(k, true)));
+        $("play").onclick = () => {
+          playing = !playing;
+          if (playing && u >= END - 0.02) u = 0;
+          $("play").textContent = playing ? "Pause" : "Play";
+        };
+        $("scrub").oninput = (e) => {
+          u = Math.min(END - 0.01, (e.target.value / 1000) * END);
+          playing = false;
+          $("play").textContent = "Play";
+        };
+
+        // One crash, step by step.
+        let rt = 0,
+          rp = true;
+        const from = () => Math.max(0, sel.c - 90);
+        function one() {
+          rt = still ? 1e9 : from();
+          rp = true;
+          $("h2").textContent = `Crash ${sel.s}, up close`;
+          $("cond").textContent =
+            `A write every ${sel.w} ticks, delays up to ${sel.d} ticks, ${Math.round(sel.p * 100)}% of messages dropped.`;
+          step1();
+        }
+        function step1() {
+          const r = sel,
+            k = rule,
+            t = Math.min(rt, r.c + 10),
+            s = stateAt(r, k, t),
+            end = stateAt(r, k, r.c),
+            dead = rt >= r.c,
+            over = rt >= r.c + 10,
+            who = r.o[k][2],
+            lo = Math.max(1, end.wrote - 11);
+          const row = (name, has, cls, tag, chosen) =>
+            `<div class="srv ${cls}"><header><span>${name}</span><span class="tag">${tag}</span></header><div class="cells">${Array.from(
+              { length: 12 },
+              (_, i) => {
+                const n = lo + i;
+                return `<i class="${n > end.wrote ? "none" : n <= has ? "on" : chosen && n <= s.told ? "lost" : ""}">${n}</i>`;
+              },
+            ).join("")}</div></div>`;
+          $("srv").innerHTML =
+            row("Main server", s.wrote, dead ? "dead" : "", dead ? "dead" : "") +
+            [0, 1]
+              .map((b) =>
+                row(
+                  "Backup " + (b + 1),
+                  s.b[b],
+                  over && b !== who ? "dead x" : "",
+                  over && b === who ? "takes over" : "",
+                  over && b === who,
+                ),
+              )
+              .join("") +
+            `<div class="srv"><header><span>What the client was told is saved</span></header><div class="cells">${Array.from(
+              { length: 12 },
+              (_, i) => {
+                const n = lo + i;
+                return `<i class="${n > end.wrote ? "none" : n <= s.told ? "told" : ""}">${n}</i>`;
+              },
+            ).join("")}</div></div>`;
+          let msg = "Waiting for the next write.";
+          if (over) {
+            const l = r.o[k][0] - r.o[k][1],
+              a = r.o[k][1] + 1,
+              z = r.o[k][0];
+            msg =
+              `Backup ${who + 1} takes over. ` +
+              (l
+                ? `<b>${l === 1 ? `Entry ${z} is gone` : `Entries ${a} to ${z} are gone`}</b>, though the client was told ${l === 1 ? "it was" : "they were"} saved.`
+                : "Everything the client was told was saved is still there.");
+          } else if (dead)
+            msg = "<b>The main server dies.</b> Messages already on the way can still arrive.";
+          else
+            for (const [at, kind, b, n] of r.ev) {
+              if (at > t) break;
+              if (kind === 0)
+                msg = `Main server writes entry ${n}${k ? "" : " and tells the client it is saved"}.`;
+              if (kind === 1) msg = `The network drops entry ${n} on its way to backup ${b + 1}.`;
+              if (kind === 2) msg = `Backup ${b + 1} now has everything up to entry ${n}.`;
+              if (kind === 3 && k)
+                msg = `Two servers have it, so the client is told entries up to ${n} are saved.`;
+            }
+          $("ev").innerHTML = msg;
+        }
+        $("again").onclick = () => {
+          one();
+          if (still) rt = 1e9;
+        };
+        $("next").onclick = () => {
+          const l = R.filter((r) => lostIn(r, rule));
+          if (!l.length) {
+            $("ev").textContent = "No crash loses data under these rules.";
+            rp = false;
+            return;
+          }
+          sel = l.find((r) => r.s > sel.s) || l[0];
+          one();
+          draw();
+        };
+
+        cv.onpointerdown = (e) => {
+          drag = { x: e.clientX, y: e.clientY, az, el, far: 0 };
+          cv.setPointerCapture(e.pointerId);
+        };
+        cv.onpointermove = (e) => {
+          if (!drag) return;
+          const dx = e.clientX - drag.x,
+            dy = e.clientY - drag.y;
+          drag.far = Math.max(drag.far, Math.hypot(dx, dy));
+          if (drag.far > 4) {
+            az = drag.az + dx * 0.008;
+            el = Math.max(0.05, Math.min(1.3, drag.el + dy * 0.006));
+          }
+        };
+        cv.onpointercancel = () => (drag = null);
+        cv.onpointerup = (e) => {
+          if (drag && drag.far <= 4) {
+            const b = cv.getBoundingClientRect(),
+              x = e.clientX - b.left,
+              y = e.clientY - b.top;
+            let best = 16,
+              hit;
+            for (const r of R) {
+              const m = Math.hypot(r.at[0] - x, r.at[1] - y) - (lostIn(r, rule) ? 3 : 0);
+              if (m < best) {
+                best = m;
+                hit = r;
+              }
+            }
+            if (hit) {
+              sel = hit;
+              one();
+            }
+          }
+          drag = null;
+        };
+        let last = 0;
+        function frame(now) {
+          const dt = Math.min(0.05, (now - last) / 1000 || 0);
+          last = now;
+          if (playing) {
+            u += dt;
+            if (u >= END) {
+              if (auto) pickRule((rule + 1) % 3);
+              else {
+                u = END - 0.01;
+                playing = false;
+                $("play").textContent = "Play";
+              }
+            }
+          }
+          const g = [+(rule === 0), +(rule === 1)];
+          mix = mix.map((m, i) => (still ? g[i] : m + (g[i] - m) * Math.min(1, dt * 3)));
+          if (spin && playing && !drag) az += dt * 0.16;
+          if (rp && !still) {
+            const before = Math.floor(rt);
+            rt += dt * (rt > sel.c - 2 ? 6 : 13);
+            if (rt > sel.c + 11) {
+              rt = sel.c + 11;
+              rp = false;
+            }
+            if (Math.floor(rt) !== before || !rp) step1();
+          }
+          draw();
+          requestAnimationFrame(frame);
+        }
+        const ro = new ResizeObserver(size);
+        ro.observe(cv);
+        size();
+        theme();
+        matchMedia("(prefers-color-scheme:dark)").addEventListener("change", theme);
+        const mo = new MutationObserver(theme);
+        mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        if (still) $("play").textContent = "Play";
+        pickRule(0);
+        requestAnimationFrame(frame);
+      }
+    </script>
+  </body>
+</html>

@@ -30,6 +30,10 @@ target_link_libraries(trine_core PUBLIC trine_options)
 add_executable(trine app/main.cpp)
 target_link_libraries(trine PRIVATE trine_core)
 
+find_package(Threads REQUIRED)
+add_executable(export_viewer tools/export_viewer.cpp)
+target_link_libraries(export_viewer PRIVATE trine_core Threads::Threads)
+
 enable_testing()
 foreach(name IN ITEMS log network cluster simulation)
     add_executable(${name}_test tests/${name}_test.cpp)
