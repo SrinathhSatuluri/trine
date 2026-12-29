@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.20)
+project(trine LANGUAGES CXX)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# One place for binaries on every platform. The empty expression keeps Visual Studio
+# from adding a Release or Debug folder.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin$<0:>)
+
+option(TRINE_SANITIZE "Build with address and undefined behavior sanitizers" OFF)
+
+add_library(trine_options INTERFACE)
+target_compile_features(trine_options INTERFACE cxx_std_20)
+if(MSVC)
+    target_compile_options(trine_options INTERFACE /W4 /permissive-)
+else()
+    target_compile_options(trine_options INTERFACE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    if(TRINE_SANITIZE)
+        target_compile_options(trine_options INTERFACE -fsanitize=address,undefined -fno-sanitize-recover=all)
+        target_link_options(trine_options INTERFACE -fsanitize=address,undefined)
+    endif()
+endif()
