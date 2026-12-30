@@ -400,7 +400,7 @@ function frame(time) {
   last = time;
   if (playing) {
     // Slow down around the crash, where the story is.
-    now += step * (now > run.crashAt - 4 ? 7 : run.crashAt / 11);
+    now += step * $("speed").value * (now > run.crashAt - 4 ? 7 : run.crashAt / 11);
     if (now >= run.end) {
       now = run.end;
       setPlaying(false);
