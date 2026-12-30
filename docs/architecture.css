@@ -121,7 +121,7 @@ button:hover {
   color: var(--mute);
 }
 #labels .dead small,
-#say b {
+#say .bad {
   color: var(--red);
 }
 #labels .lead small {
@@ -135,6 +135,7 @@ button:hover {
   left: 0;
   top: 14px;
   max-width: 34ch;
+  text-wrap: balance;
   font-size: 18px;
   pointer-events: none;
 }

@@ -337,7 +337,7 @@ let raw = runs.find((r) => r.s === 29) ?? runs[0],
 const manual = () => $("speed").value === "step";
 const pace = () => (manual() ? 0.6 : +$("speed").value);
 // Time to read a caption at an easy pace.
-const reading = (text) => (1.2 + text.split(" ").length * 0.27) * (0.6 / pace());
+const reading = (text) => (1.2 + text.replace(/<[^>]+>/g, "").split(" ").length * 0.27) * (0.6 / pace());
 
 function load() {
   run = readRun(raw, rule);

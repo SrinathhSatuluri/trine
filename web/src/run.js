@@ -54,7 +54,7 @@ export function readRun(raw, rule) {
 }
 
 const edits = (n) => `${n} ${n === 1 ? "edit" : "edits"}`;
-const span = (a, b) => (a === b ? `Edit ${a} is` : `Edits ${a} to ${b} are`);
+const span = (a, b) => (a === b ? `Edit ${a} was` : `Edits ${a} to ${b} were`);
 
 // The run as a handful of steps, each with a moment to stop at and a caption.
 function tell(run, rule) {
@@ -67,8 +67,8 @@ function tell(run, rule) {
   add(
     run.wrote[1] + 5,
     rule
-      ? "You make an edit. The main server stores it and sends a copy to each backup."
-      : "You make an edit. The main server stores it and tells you it is saved right away.",
+      ? "<b>Write.</b> The main server stores edit 1 and sends a copy to each backup."
+      : "<b>Saved.</b> The main server has edit 1. It says saved without waiting for a backup.",
   );
 
   if (rule) {
@@ -80,7 +80,9 @@ function tell(run, rule) {
       const holders = [0, 1].filter((b) => run.held[b][n] <= at).map((b) => `Backup ${b + 1}`);
       add(
         at + 4,
-        `The main server and ${holders.join(" and ")} ${holders.length > 1 ? "all" : "both"} have edit ${n}, so you are told it is saved.`,
+        holders.length > 1
+          ? `<b>Saved.</b> Edit ${n} is on all three servers.`
+          : `<b>Saved.</b> Edit ${n} is on the main server and ${holders[0]}. Two of three is enough.`,
       );
     }
   }
@@ -91,7 +93,7 @@ function tell(run, rule) {
   if (drop)
     add(
       drop.from + 8,
-      `The network loses a copy of edit ${drop.n} on its way to Backup ${drop.who + 1}. The main server will try again.`,
+      `<b>Dropped.</b> The network loses edit ${drop.n} on its way to Backup ${drop.who + 1}.`,
     );
 
   for (let at = 0; at < run.crashAt; at++) {
@@ -100,13 +102,13 @@ function tell(run, rule) {
     const slow = count[0] < count[1] ? 0 : 1;
     add(
       at + 4,
-      `Backup ${slow + 1} is falling behind. It has ${edits(has(slow, at + 4))}, and Backup ${2 - slow} has ${has(1 - slow, at + 4)}.`,
+      `<b>Behind.</b> Backup ${slow + 1} has ${edits(has(slow, at + 4))}. Backup ${2 - slow} has ${has(1 - slow, at + 4)}.`,
     );
     break;
   }
 
   steps.sort((a, b) => a.at - b.at);
-  steps.push({ at: run.crashAt + 6, text: "<b>The main server dies.</b> One of the backups has to take over." });
+  steps.push({ at: run.crashAt + 6, text: '<b class="bad">Crash.</b> The main server dies. A backup must take over.' });
 
   const chosen = run.promoted,
     over = run.crashAt + FAILOVER_DELAY,
@@ -114,18 +116,18 @@ function tell(run, rule) {
     other = has(1 - chosen, over);
   const why =
     rule === 2 && mine > other
-      ? `, because it has the most edits: ${mine}.`
+      ? ` takes over because it has the most edits: ${mine}.`
       : mine < other
-        ? `, but it was behind. It has only ${edits(mine)}.`
-        : `. It has ${edits(mine)}.`;
-  steps.push({ at: over + 6, text: `Backup ${chosen + 1} takes over${why}` });
+        ? ` takes over with only ${edits(mine)}. Backup ${2 - chosen} has ${other}.`
+        : ` takes over with ${edits(mine)}.`;
+  steps.push({ at: over + 6, text: `<b>Failover.</b> Backup ${chosen + 1}${why}` });
 
   const lost = run.saved - run.recovered;
   steps.push({
     at: over + 14,
     text: lost
-      ? `<b>${span(run.recovered + 1, run.saved)} gone</b>, even though you were told ${lost === 1 ? "it was" : "they were"} saved.${other >= run.saved ? ` Backup ${2 - chosen} had ${lost === 1 ? "it" : "them"}.` : ""}`
-      : "Every edit you were told was saved is still there.",
+      ? `<b class="bad">Lost.</b> ${span(run.recovered + 1, run.saved)} marked saved, but the new main server never got ${lost === 1 ? "it" : "them"}.`
+      : "<b>Safe.</b> Every edit marked saved is still there.",
   });
   // Two steps can share a moment. Keep them in order and apart.
   for (let i = 1; i < steps.length; i++) steps[i].at = Math.max(steps[i].at, steps[i - 1].at + 1);
