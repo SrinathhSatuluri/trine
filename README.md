@@ -15,7 +15,7 @@ That depends on two decisions:
 1. **When to say "saved".** As soon as the primary has the entry, or once a backup has it too?
 2. **Who takes over.** Any backup, or the one with the longest log?
 
-Trine implements both choices and measures what each one costs.
+Trine is a crash test for those decisions. It shows which rules keep the promise and how often the others break it, and it replays any failure step by step.
 
 ## How it works
 
