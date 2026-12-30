@@ -11,13 +11,19 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: light-dark(#fff, #0f1217);
-        --ink: light-dark(#10131a, #eceff4);
-        --mute: light-dark(#59616e, #a0a9b8);
-        --line: light-dark(#d8dde5, #2b323d);
-        --blue: light-dark(#0b4f8a, #6db3ee);
-        --red: light-dark(#c1121f, #ff5a5f);
-        --tint: light-dark(#eef4fa, #18212d);
+        --bg: light-dark(#f7f7f4, #10141a);
+        --ink: light-dark(#1b2330, #e9edf3);
+        --mute: light-dark(#5d6673, #9ba6b5);
+        --line: light-dark(#d5d8d9, #2c343f);
+        --glass: light-dark(#e4ebee, #18202a);
+        --blue: light-dark(#2f5f9e, #7fb4dc);
+        --red: light-dark(#c8102e, #ff6166);
+        --tint: light-dark(#e6edf4, #1a2531);
+        /* Chance of losing data, low to high. */
+        --s0: light-dark(#63adbb, #2f7488);
+        --s1: light-dark(#3d87b0, #4594ba);
+        --s2: light-dark(#2f5f9e, #7fb4dc);
+        --s3: light-dark(#2b2f77, #c9d8f8);
       }
       :root[data-theme="light"] {
         color-scheme: light;
@@ -40,21 +46,22 @@
         overflow-x: clip;
       }
       main {
-        max-width: 1240px;
+        max-width: 1280px;
         margin: auto;
-        padding: 22px 20px 40px;
+        padding: 36px 28px 48px;
       }
       h1 {
-        font-size: clamp(30px, 4vw, 44px);
-        line-height: 1.05;
-        font-weight: 600;
-        margin: 0 0 6px;
+        font-size: clamp(30px, 3.6vw, 46px);
+        line-height: 1.08;
+        font-weight: 400;
+        letter-spacing: -0.015em;
+        margin: 0 0 10px;
         text-wrap: balance;
       }
       h2 {
-        font-size: 20px;
+        font-size: 24px;
         line-height: 1.25;
-        font-weight: 600;
+        font-weight: 400;
         margin: 0;
       }
       p {
@@ -69,7 +76,7 @@
         color: inherit;
         background: none;
         border: 1px solid var(--line);
-        border-radius: 6px;
+        border-radius: 3px;
         min-height: 44px;
         padding: 6px 14px;
         cursor: pointer;
@@ -102,59 +109,148 @@
         #rules {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
-          margin: 18px 0 0;
+          gap: 28px;
+          margin: 30px 0 0;
         }
         #rules button {
+          display: grid;
+          grid-template-columns: 76px minmax(0, 1fr);
+          column-gap: 14px;
+          align-items: center;
           text-align: left;
-          padding: 10px 14px;
-          line-height: 1.3;
+          padding: 14px 0 12px;
+          line-height: 1.35;
+          border: 0;
+          border-top: 1px solid var(--line);
+          border-radius: 0;
+          color: var(--mute);
+        }
+        #rules button:hover {
+          border-color: var(--ink);
+        }
+        #rules strong {
+          font-size: 46px;
+          line-height: 1;
+          font-weight: 400;
+          letter-spacing: -0.03em;
+          font-variant-numeric: lining-nums;
         }
         #rules b {
           display: block;
-          font-weight: 600;
+          font-weight: 400;
+          color: var(--ink);
         }
         #rules span {
+          display: block;
           font-size: 14px;
           color: var(--mute);
         }
         #rules [aria-pressed="true"] {
-          background: var(--tint);
-          border-color: var(--blue);
+          border-color: var(--ink);
+          box-shadow: inset 0 2px 0 var(--ink);
+        }
+        #rules [aria-pressed="true"] strong {
+          color: var(--ink);
+        }
+        #rules [aria-pressed="true"].bad strong {
+          color: var(--red);
         }
         .two {
           display: grid;
-          grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-          gap: 28px;
-          margin-top: 10px;
+          grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+          gap: 48px;
+          margin-top: 18px;
         }
         #cube {
           display: block;
           width: 100%;
-          height: min(60vh, 560px);
-          min-height: 360px;
+          height: clamp(420px, 64vh, 640px);
           touch-action: pan-y;
           cursor: grab;
         }
         #cube:active {
           cursor: grabbing;
         }
+        .key {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 20px;
+          margin-top: 12px;
+          font-size: 14px;
+          color: var(--mute);
+        }
+        .key span {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+        }
+        .key i {
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: var(--mute);
+        }
+        .key .lost {
+          background: var(--red);
+        }
+        .key .open {
+          background: none;
+          border: 1.5px solid var(--red);
+        }
+        .key .ramp {
+          width: 84px;
+          border-radius: 1px;
+          background: linear-gradient(
+            90deg,
+            var(--s0) 25%,
+            var(--s1) 25% 50%,
+            var(--s2) 50% 75%,
+            var(--s3) 75%
+          );
+        }
         .bar {
           display: flex;
           gap: 12px;
           align-items: center;
         }
-        .bar input {
+        .track {
+          position: relative;
           flex: 1;
-          accent-color: var(--blue);
-          height: 44px;
+          height: 72px;
+        }
+        .track canvas {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+        }
+        .track input {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          margin: 0;
+          opacity: 0;
+          cursor: ew-resize;
+        }
+        .track:focus-within {
+          outline: 2px solid var(--blue);
+          outline-offset: 3px;
+        }
+        .ends {
+          display: flex;
+          justify-content: space-between;
+          margin: 4px 0 0 104px;
+          font-size: 14px;
+          color: var(--mute);
+          max-width: none;
         }
         #play {
           width: 92px;
         }
         #say {
           min-height: 3em;
-          margin-top: 4px;
+          margin-top: 14px;
         }
         #say b {
           color: var(--red);
@@ -171,7 +267,10 @@
         @media (max-width: 560px) {
           #rules {
             grid-template-columns: minmax(0, 1fr);
-            gap: 6px;
+            gap: 0;
+          }
+          .ends {
+            margin-left: 0;
           }
         }
       </style>
@@ -183,31 +282,42 @@
             role="img"
             aria-label="Rotating cube of 400 crashes. Network delay, dropped messages and write speed are the three axes."
           ></canvas>
-          <div class="bar">
-            <button id="play">Pause</button
-            ><input
-              id="scrub"
-              type="range"
-              min="0"
-              max="1000"
-              value="0"
-              aria-label="Position in the run"
-            />
+          <div class="key">
+            <span><i></i>Safe</span>
+            <span><i class="open"></i>At risk right now</span>
+            <span><i class="lost"></i>Lost data</span>
+            <span>Chance of loss<i class="ramp"></i>10, 25, 50, 75%</span>
           </div>
+          <div class="bar" style="margin-top: 18px">
+            <button id="play">Pause</button>
+            <div class="track">
+              <canvas id="risk" aria-hidden="true"></canvas>
+              <input
+                id="scrub"
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+                aria-label="Position in the run"
+              />
+            </div>
+          </div>
+          <p class="ends">
+            <span>Start</span><span>Runs with saved data at risk</span><span>Crash</span>
+          </p>
           <p id="say" aria-live="off"></p>
-          <p class="mute" style="font-size: 14px">
-            Drag to rotate. Click a dot to replay it. The blue sheets mark where the chance of
-            losing data is 10, 25, 50 and 75 percent, darker meaning higher. They come from 2,000
-            engine runs at each grid point.
+          <p class="mute" style="font-size: 14px; margin-top: 10px">
+            Drag to rotate. Click a dot to replay it. Each sheet joins the conditions with the same
+            chance of losing data, measured from 2,000 engine runs at each grid point and lightly smoothed.
           </p>
         </section>
         <style>
           #one {
-            border-top: 2px solid var(--ink);
-            padding-top: 12px;
+            border-top: 1px solid var(--line);
+            padding-top: 16px;
           }
           .srv {
-            margin-top: 12px;
+            margin-top: 20px;
           }
           .srv header {
             display: flex;
@@ -228,7 +338,7 @@
             height: 30px;
             text-align: center;
             border: 1px solid var(--line);
-            border-radius: 4px;
+            border-radius: 2px;
             color: var(--mute);
           }
           .cells i.on {
@@ -331,31 +441,36 @@
         // Loss chance volume, lightly smoothed, sampled on a finer grid.
         const vol = (() => {
           const src = D.loss,
-            at = (k, t, d, p, w) => src[(((k * NT + t) * ND + d) * NP + p) * NW + w],
             cl = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v),
             out = [];
           for (let k = 0; k < 2; k++)
             for (let t = 0; t < NT; t++) {
-              const a = new Float32Array(ND * NP * NW);
-              for (let d = 0; d < ND; d++)
-                for (let p = 0; p < NP; p++)
-                  for (let w = 0; w < NW; w++) {
-                    let s = 0,
-                      m = 0;
-                    for (let i = -1; i < 2; i++)
-                      for (let j = -1; j < 2; j++)
-                        for (let l = -1; l < 2; l++) {
-                          const g = (i ? 1 : 2) * (j ? 1 : 2) * (l ? 1 : 2);
-                          s += g * at(k, t, cl(d + i, ND), cl(p + j, NP), cl(w + l, NW));
-                          m += g;
-                        }
-                    a[(d * NP + p) * NW + w] = s / m / 1000;
-                  }
+              let a = Float32Array.from({ length: ND * NP * NW }, (_, i) =>
+                src[(k * NT + t) * ND * NP * NW + i] / 1000,
+              );
+              for (let pass = 0; pass < 2; pass++) {
+                const b = new Float32Array(a.length);
+                for (let d = 0; d < ND; d++)
+                  for (let p = 0; p < NP; p++)
+                    for (let w = 0; w < NW; w++) {
+                      let s = 0,
+                        m = 0;
+                      for (let i = -1; i < 2; i++)
+                        for (let j = -1; j < 2; j++)
+                          for (let l = -1; l < 2; l++) {
+                            const g = (i ? 1 : 2) * (j ? 1 : 2) * (l ? 1 : 2);
+                            s += g * a[(cl(d + i, ND) * NP + cl(p + j, NP)) * NW + cl(w + l, NW)];
+                            m += g;
+                          }
+                      b[(d * NP + p) * NW + w] = s / m;
+                    }
+                a = b;
+              }
               out.push(a);
             }
           return out;
         })();
-        const G = 26,
+        const G = 30,
           LEVELS = [0.1, 0.25, 0.5, 0.75],
           col = new Float32Array(NW),
           buf = new Float32Array(ND * NP * NW);
@@ -386,15 +501,17 @@
                   (q(i, j) * (1 - v) + q(i, j + 1) * v) * (1 - u) +
                   (q(i + 1, j) * (1 - v) + q(i + 1, j + 1) * v) * u;
               }
-              let h = NaN;
-              if (col[0] >= L) {
-                h = 0;
+              // Heights run past the box on purpose; drawing clips them to a clean edge.
+              const per = 1 / (NW - 1),
+                slope = (hi, lo) => Math.max(hi - lo, 0.01);
+              let h = -Math.min(0.5, ((col[NW - 1] - L) / slope(col[NW - 2], col[NW - 1])) * per);
+              if (col[0] < L) h = 1 + Math.min(0.5, ((L - col[0]) / slope(col[0], col[1])) * per);
+              else
                 for (let w = 1; w < NW; w++)
                   if (col[w] < L) {
-                    h = 1 - (w - 1 + (col[w - 1] - L) / (col[w - 1] - col[w])) / (NW - 1);
+                    h = 1 - (w - 1 + (col[w - 1] - L) / (col[w - 1] - col[w])) * per;
                     break;
                   }
-              }
               z[a * (G + 1) + b] = h;
             }
           return z;
@@ -405,7 +522,7 @@
         let W = 0,
           H = 0,
           az = -0.9,
-          el = 0.36,
+          el = 0.44,
           drag = null,
           spin = !still;
         const size = () => {
@@ -423,7 +540,7 @@
             sa: Math.sin(az),
             ce: Math.cos(el),
             se: Math.sin(el),
-            s: Math.min(W * 0.98, H * 1.12) * 0.565,
+            s: Math.min(W / 1.85, H / 1.64),
           };
         }
         function P(x, y, z) {
@@ -434,8 +551,8 @@
             b = x * cam.sa + y * cam.ca,
             d = b * cam.ce - z * cam.se,
             h = b * cam.se + z * cam.ce,
-            f = 3.2 / (3.2 + d);
-          return [W / 2 + a * f * cam.s, H * 0.485 - h * f * cam.s, d];
+            f = 5 / (5 + d);
+          return [W / 2 + a * f * cam.s, H * 0.49 - h * f * cam.s, d];
         }
         const line = (a, b) => {
           const p = P(...a),
@@ -449,7 +566,7 @@
         const theme = () => {
           const probe = document.createElement("i");
           document.body.append(probe);
-          for (const n of ["bg", "ink", "mute", "line", "blue", "red"]) {
+          for (const n of ["bg", "ink", "mute", "line", "glass", "blue", "red", "s0", "s1", "s2", "s3"]) {
             probe.style.color = `var(--${n})`;
             ink[n] = getComputedStyle(probe).color;
           }
@@ -463,7 +580,8 @@
           playing = !still,
           mix = [1, 0],
           sel = R.find((r) => r.s === 29),
-          auto = true;
+          auto = true,
+          hover = null;
         if (still) u = END - 0.01;
         function label(txt, x, y, z, o = {}) {
           const p = P(x, y, z),
@@ -474,10 +592,11 @@
           cx.font = `${o.b ? 600 : 400} ${o.s || 13}px Literata, Georgia, serif`;
           cx.textAlign = "center";
           cx.textBaseline = "middle";
-          const half = cx.measureText(txt).width / 2 + 2;
+          const half = cx.measureText(txt).width / 2 + 2,
+            dx = (p[0] - c[0]) / l;
           cx.fillText(
             txt,
-            Math.max(half, Math.min(W - half, p[0] + ((p[0] - c[0]) / l) * k)),
+            Math.max(half, Math.min(W - half, p[0] + dx * (k + (half - 12) * Math.abs(dx)))),
             Math.min(H - 8, p[1] + ((p[1] - c[1]) / l) * k),
           );
         }
@@ -489,8 +608,20 @@
           // Panes and grid on the far sides.
           const fx = P(0, 0.5, 0.5)[2] > P(1, 0.5, 0.5)[2] ? 0 : 1,
             fy = P(0.5, 0, 0.5)[2] > P(0.5, 1, 0.5)[2] ? 0 : 1;
+          const pane = (c, o) => {
+            cx.beginPath();
+            c.forEach((v, i) => cx[i ? "lineTo" : "moveTo"](...P(...v).slice(0, 2)));
+            cx.closePath();
+            cx.globalAlpha = o;
+            cx.fillStyle = ink.glass;
+            cx.fill();
+            cx.globalAlpha = 1;
+          };
+          pane([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], 0.35);
+          pane([[fx, 0, 0], [fx, 1, 0], [fx, 1, 1], [fx, 0, 1]], 0.75);
+          pane([[0, fy, 0], [1, fy, 0], [1, fy, 1], [0, fy, 1]], 0.55);
           cx.strokeStyle = ink.line;
-          cx.lineWidth = 1;
+          cx.lineWidth = 0.8;
           for (let i = 0; i <= 4; i++) {
             const g = i / 4;
             line([g, 0, 0], [g, 1, 0]);
@@ -504,41 +635,73 @@
           fillVol(mix, tau * 200);
           LEVELS.forEach((L, n) => {
             const z = sheet(L),
-              pt = new Array(z.length);
-            for (let a = 0; a <= G; a++)
-              for (let b = 0; b <= G; b++) {
-                const i = a * (G + 1) + b;
-                pt[i] = z[i] === z[i] ? P(a / G, b / G, z[i]) : null;
-              }
-            cx.fillStyle = cx.strokeStyle = ink.blue;
-            cx.globalAlpha = 0.07 + n * 0.05;
+              at = (a, b) => [a / G, b / G, z[a * (G + 1) + b]],
+              cut = (p, q, h) => {
+                const t = (h - p[2]) / (q[2] - p[2]);
+                return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, h];
+              },
+              // Clip a polygon to the floor and the lid.
+              clip = (poly) => {
+                for (const [h, s] of [
+                  [0, 1],
+                  [1, -1],
+                ]) {
+                  const out = [];
+                  poly.forEach((q, i) => {
+                    const p = poly.at(i - 1),
+                      pin = (p[2] - h) * s >= 0,
+                      qin = (q[2] - h) * s >= 0;
+                    if (pin !== qin) out.push(cut(p, q, h));
+                    if (qin) out.push(q);
+                  });
+                  poly = out;
+                  if (!poly.length) break;
+                }
+                return poly;
+              },
+              seg = (p, q) => {
+                for (const [h, s] of [
+                  [0, 1],
+                  [1, -1],
+                ]) {
+                  const pin = (p[2] - h) * s >= 0,
+                    qin = (q[2] - h) * s >= 0;
+                  if (!pin && !qin) return;
+                  if (!pin) p = cut(p, q, h);
+                  else if (!qin) q = cut(p, q, h);
+                }
+                const a = P(...p),
+                  b = P(...q);
+                cx.moveTo(a[0], a[1]);
+                cx.lineTo(b[0], b[1]);
+              };
+            cx.fillStyle = cx.strokeStyle = ink["s" + n];
+            cx.globalAlpha = 0.17 + n * 0.04;
             cx.beginPath();
             for (let a = 0; a < G; a++)
               for (let b = 0; b < G; b++) {
-                const i = a * (G + 1) + b,
-                  q = [pt[i], pt[i + 1], pt[i + G + 2], pt[i + G + 1]];
-                if (q.every(Boolean)) {
-                  cx.moveTo(q[0][0], q[0][1]);
-                  for (let m = 1; m < 4; m++) cx.lineTo(q[m][0], q[m][1]);
-                  cx.closePath();
-                }
+                const q = clip([at(a, b), at(a, b + 1), at(a + 1, b + 1), at(a + 1, b)]);
+                q.forEach((v, m) => {
+                  const c = P(...v);
+                  if (m) cx.lineTo(c[0], c[1]);
+                  else cx.moveTo(c[0], c[1]);
+                });
+                if (q.length) cx.closePath();
               }
             cx.fill("nonzero");
-            cx.globalAlpha = 0.22 + n * 0.13;
-            cx.lineWidth = 0.8;
-            cx.beginPath();
-            for (let a = 0; a <= G; a++)
-              for (let b = 0; b <= G; b++) {
-                const i = a * (G + 1) + b,
-                  p = pt[i];
-                if (!p) continue;
-                for (const q of [b < G && pt[i + 1], a < G && pt[i + G + 1]])
-                  if (q) {
-                    cx.moveTo(p[0], p[1]);
-                    cx.lineTo(q[0], q[1]);
+            // Fine weave, then a firmer line where the sheet meets the walls.
+            for (const rim of [false, true]) {
+              cx.globalAlpha = rim ? 0.9 : 0.38;
+              cx.lineWidth = rim ? 1.3 : 0.6;
+              cx.beginPath();
+              for (let a = 0; a <= G; a++)
+                for (let b = 0; b < G; b++)
+                  if ((a === 0 || a === G) === rim) {
+                    seg(at(a, b), at(a, b + 1));
+                    seg(at(b, a), at(b + 1, a));
                   }
-              }
-            cx.stroke();
+              cx.stroke();
+            }
           });
           cx.globalAlpha = 1;
           // Dots, far to near.
@@ -552,12 +715,13 @@
           for (const r of dots) {
             const [x, y] = r.at,
               bad = lostIn(r, rule),
-              open = r.risk[rule][step];
+              open = r.risk[rule][step],
+              near = 1 - r.at[2] * 0.28;
             risky += open;
             if (shown > 0) {
               if (bad) {
                 const f = P(r.q[0], r.q[1], 0);
-                cx.globalAlpha = 0.25 * shown;
+                cx.globalAlpha = 0.13 * shown;
                 cx.strokeStyle = ink.red;
                 cx.lineWidth = 1;
                 cx.beginPath();
@@ -567,7 +731,7 @@
                 cx.globalAlpha = 1;
                 cx.fillStyle = ink.red;
                 cx.beginPath();
-                cx.arc(x, y, 2.4 + 2.8 * shown, 0, 7);
+                cx.arc(x, y, (2.2 + 1.7 * shown) * near, 0, 7);
                 cx.fill();
                 cx.strokeStyle = ink.bg;
                 cx.stroke();
@@ -575,28 +739,34 @@
                 cx.globalAlpha = 0.75 - 0.35 * shown;
                 cx.fillStyle = ink.mute;
                 cx.beginPath();
-                cx.arc(x, y, 2.2, 0, 7);
+                cx.arc(x, y, 1.8 * near, 0, 7);
                 cx.fill();
               }
             } else {
               cx.globalAlpha = open ? 1 : 0.75;
               cx.fillStyle = open ? ink.bg : ink.mute;
               cx.beginPath();
-              cx.arc(x, y, open ? 3.6 : 2.4, 0, 7);
+              cx.arc(x, y, (open ? 3 : 2) * near, 0, 7);
               cx.fill();
               if (open) {
                 cx.strokeStyle = ink.red;
-                cx.lineWidth = 1.6;
+                cx.lineWidth = 1.3;
                 cx.stroke();
               }
             }
           }
           cx.globalAlpha = 1;
           cx.strokeStyle = ink.ink;
-          cx.lineWidth = 2;
-          cx.beginPath();
-          cx.arc(sel.at[0], sel.at[1], 9, 0, 7);
-          cx.stroke();
+          for (const [r, wide] of [
+            [sel, 1.6],
+            [hover, 1],
+          ]) {
+            if (!r) continue;
+            cx.lineWidth = wide;
+            cx.beginPath();
+            cx.arc(r.at[0], r.at[1], 9, 0, 7);
+            cx.stroke();
+          }
           // Axis names sit on the near bottom edges and one upright edge.
           const nx = 1 - fx,
             ny = 1 - fy;
@@ -615,7 +785,8 @@
           label("Busy", ...up, 1, { push: 18 });
           label("Quiet", ...up, 0.06, { push: 26 });
           label("Writes", ...up, 0.55, { c: ink.ink, s: 15, push: 32 });
-          $("scrub").value = (u / END) * 1000;
+          $("scrub").value = tau * 1000;
+          timeline(tau);
           const n = RULES[rule].n;
           $("say").innerHTML =
             shown > 0
@@ -623,6 +794,68 @@
                 ? `Main server is dead. <b>${n} of 400 crashes lost data</b> the client was told was saved.`
                 : "Main server is dead. All 400 crashes kept everything the client was told was saved."
               : `Servers are copying messages. Right now ${risky} of 400 runs have saved data missing from the backup that would take over${risky ? ", shown as hollow red dots" : ""}.`;
+        }
+
+        // Share of runs exposed at each moment. Doubles as the scrubber.
+        const share = [0, 1, 2].map((k) =>
+          Array.from({ length: STEPS + 1 }, (_, i) => R.filter((r) => r.risk[k][i]).length / R.length),
+        );
+        const TOP = Math.ceil(Math.max(...share.flat()) * 10) / 10;
+        const rk = $("risk"),
+          tx = rk.getContext("2d");
+        function timeline(tau) {
+          const w = rk.clientWidth,
+            h = rk.clientHeight,
+            d = devicePixelRatio || 1;
+          if (rk.width !== Math.round(w * d) || rk.height !== Math.round(h * d)) {
+            rk.width = Math.round(w * d);
+            rk.height = Math.round(h * d);
+          }
+          tx.setTransform(d, 0, 0, d, 0, 0);
+          tx.clearRect(0, 0, w, h);
+          const base = h - 2,
+            X = (i) => 5 + (i / STEPS) * (w - 10),
+            Y = (v) => base - (v / TOP) * (h - 22);
+          const path = (k, to) => {
+            tx.beginPath();
+            for (let i = 0; i <= to; i++) tx.lineTo(X(i), Y(share[k][i]));
+          };
+          tx.strokeStyle = ink.line;
+          tx.lineWidth = 1;
+          tx.beginPath();
+          tx.moveTo(X(0), base);
+          tx.lineTo(X(STEPS), base);
+          tx.stroke();
+          const at = tau * STEPS,
+            i = Math.round(at);
+          path(rule, i);
+          tx.lineTo(X(i), base);
+          tx.lineTo(X(0), base);
+          tx.fillStyle = ink.red;
+          tx.globalAlpha = 0.1;
+          tx.fill();
+          tx.globalAlpha = 0.3;
+          tx.strokeStyle = ink.mute;
+          path(rule, STEPS);
+          tx.stroke();
+          tx.globalAlpha = 1;
+          tx.strokeStyle = ink.red;
+          tx.lineWidth = 1.6;
+          path(rule, i);
+          tx.stroke();
+          tx.strokeStyle = ink.ink;
+          tx.lineWidth = 1;
+          tx.beginPath();
+          tx.moveTo(X(at), 14);
+          tx.lineTo(X(at), base);
+          tx.stroke();
+          tx.fillStyle = ink.ink;
+          tx.beginPath();
+          tx.arc(X(at), Y(share[rule][i]), 3.5, 0, 7);
+          tx.fill();
+          tx.font = "13px Literata, Georgia, serif";
+          tx.textAlign = at < 6 ? "left" : at > STEPS - 6 ? "right" : "center";
+          tx.fillText(`${Math.round(share[rule][i] * 100)}%`, X(at), 10);
         }
 
         function pickRule(k, by) {
@@ -642,7 +875,7 @@
         }
         $("rules").innerHTML = RULES.map(
           (q) =>
-            `<button><b>Saved when: ${q.t.toLowerCase()}</b><span>${q.s}. ${q.n} of 400 lost data.</span></button>`,
+            `<button class="${q.n ? "bad" : ""}"><strong>${q.n}</strong><div><b>Saved when ${q.t.toLowerCase()}</b><span>${q.s}. ${q.n} of 400 lost data</span></div></button>`,
         ).join("");
         [...$("rules").children].forEach((b, k) => (b.onclick = () => pickRule(k, true)));
         $("play").onclick = () => {
@@ -651,7 +884,8 @@
           $("play").textContent = playing ? "Pause" : "Play";
         };
         $("scrub").oninput = (e) => {
-          u = Math.min(END - 0.01, (e.target.value / 1000) * END);
+          const v = e.target.value / 1000;
+          u = v === 1 ? END - 0.01 : v * RUN;
           playing = false;
           $("play").textContent = "Play";
         };
@@ -746,12 +980,35 @@
           draw();
         };
 
+        const pick = (e) => {
+          const b = cv.getBoundingClientRect(),
+            x = e.clientX - b.left,
+            y = e.clientY - b.top;
+          let best = 16,
+            hit = null;
+          for (const r of R) {
+            const m = Math.hypot(r.at[0] - x, r.at[1] - y) - (lostIn(r, rule) ? 3 : 0);
+            if (m < best) {
+              best = m;
+              hit = r;
+            }
+          }
+          return hit;
+        };
+        cv.onpointerleave = () => (hover = null);
         cv.onpointerdown = (e) => {
           drag = { x: e.clientX, y: e.clientY, az, el, far: 0 };
           cv.setPointerCapture(e.pointerId);
         };
         cv.onpointermove = (e) => {
-          if (!drag) return;
+          if (!drag) {
+            hover = pick(e);
+            cv.style.cursor = hover ? "pointer" : "";
+            cv.title = hover
+              ? `Crash ${hover.s}: ${lostIn(hover, rule) ? "lost saved data" : "kept its data"}`
+              : "";
+            return;
+          }
           const dx = e.clientX - drag.x,
             dy = e.clientY - drag.y;
           drag.far = Math.max(drag.far, Math.hypot(dx, dy));
@@ -763,18 +1020,7 @@
         cv.onpointercancel = () => (drag = null);
         cv.onpointerup = (e) => {
           if (drag && drag.far <= 4) {
-            const b = cv.getBoundingClientRect(),
-              x = e.clientX - b.left,
-              y = e.clientY - b.top;
-            let best = 16,
-              hit;
-            for (const r of R) {
-              const m = Math.hypot(r.at[0] - x, r.at[1] - y) - (lostIn(r, rule) ? 3 : 0);
-              if (m < best) {
-                best = m;
-                hit = r;
-              }
-            }
+            const hit = pick(e);
             if (hit) {
               sel = hit;
               one();
