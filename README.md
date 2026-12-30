@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/demo.gif" alt="400 simulated crashes under three protocols, with one crash replayed step by step" width="900">
+  <a href="https://srinathhsatuluri.github.io/trine/"><img src="docs/images/demo.gif" alt="400 simulated crashes under three protocols, with one crash replayed step by step" width="900"></a>
 </p>
 
 ---
@@ -15,14 +15,17 @@ Trine is a replicated message log written from scratch in C++20. A primary copie
 - Deterministic crash simulator: one seed fixes the network, the timing and the failure.
 - Replay: any failing seed can be stepped through event by event.
 - Interactive viewer: 400 real runs in a cube you can rotate and click.
-- No dependencies beyond the standard library.
+- Interactive 3D architecture that plays back real crashes.
+- The engine needs nothing beyond the standard library.
 - CI on Linux and Windows, plus address and undefined behavior sanitizers.
 
 ## Architecture
 
 <p align="center">
-  <img src="docs/architecture.svg" alt="Architecture: primary, simulated network, two backups and a check after failover" width="900">
+  <a href="https://srinathhsatuluri.github.io/trine/architecture.html"><img src="docs/images/architecture.gif" alt="The primary sends entries across an unreliable network to two backups. It dies, the shorter backup takes over, and an entry the client was told is saved is missing." width="900"></a>
 </p>
+
+**[Open the interactive version](https://srinathhsatuluri.github.io/trine/architecture.html)** to step through a crash, switch protocols and rotate the scene.
 
 | Component | Role |
 |---|---|
@@ -43,7 +46,7 @@ Trine is a replicated message log written from scratch in C++20. A primary copie
 
 Two copies are not enough if the wrong backup takes over.
 
-![The same 400 crashes under each protocol](docs/crashes.png)
+![The same 400 crashes under each protocol](docs/images/crashes.png)
 
 ## Quick Start
 
@@ -55,7 +58,18 @@ cmake --build build --config Release
 ./build/bin/trine replay 29    # step through the first crash that breaks quorum
 ```
 
-To explore the runs, open `viewer/index.html` in a browser.
+The [crash explorer](https://srinathhsatuluri.github.io/trine/) and the [architecture](https://srinathhsatuluri.github.io/trine/architecture.html) run in the browser. Both also open straight from disk: `docs/index.html` and `docs/architecture.html`.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `include/trine`, `src` | The engine |
+| `apps` | `trine`, the command line tool, and `export_viewer`, which writes the data for the web pages |
+| `tests` | One test program per component |
+| `docs` | The web pages, ready to serve, and the README images |
+| `web` | Source of the 3D architecture scene, built with [Three.js](https://threejs.org) |
+| `scripts` | The crash plot |
 
 ## Tests
 
@@ -68,12 +82,13 @@ ctest --test-dir build -C Release --output-on-failure
 The suite requires zero losses from `quorum+longest` over 20,000 seeds. It also requires the two weaker protocols to fail, which proves the simulator can catch a real bug.
 
 <details>
-<summary>Regenerate the figures</summary>
+<summary>Regenerate the figures and web pages</summary>
 
 ```sh
-./build/bin/export_viewer viewer/data.js     # takes a few minutes
+./build/bin/export_viewer docs/data.js     # takes a few minutes
 ./build/bin/trine compare --runs 400 --csv runs.csv
-python scripts/plot.py runs.csv docs/crashes.png
+python scripts/plot.py runs.csv docs/images/crashes.png
+cd web && npm ci && npm run build            # rebuilds docs/architecture.js
 ```
 
 </details>
