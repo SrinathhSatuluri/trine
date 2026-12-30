@@ -1,4 +1,4 @@
-// Writes the data behind viewer/index.html: 400 real runs with their events, and the
+// Writes the data behind docs/index.html: 400 real runs with their events, and the
 // chance of losing data across a grid of network conditions.
 
 #include <algorithm>

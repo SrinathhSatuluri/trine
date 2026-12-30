@@ -27,11 +27,11 @@ add_library(trine_core src/log.cpp src/network.cpp src/cluster.cpp src/simulatio
 target_include_directories(trine_core PUBLIC include)
 target_link_libraries(trine_core PUBLIC trine_options)
 
-add_executable(trine app/main.cpp)
+add_executable(trine apps/trine.cpp)
 target_link_libraries(trine PRIVATE trine_core)
 
 find_package(Threads REQUIRED)
-add_executable(export_viewer tools/export_viewer.cpp)
+add_executable(export_viewer apps/export_viewer.cpp)
 target_link_libraries(export_viewer PRIVATE trine_core Threads::Threads)
 
 enable_testing()
