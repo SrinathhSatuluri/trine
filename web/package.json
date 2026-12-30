@@ -1,0 +1,14 @@
+{
+  "name": "trine-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/architecture.js --bundle --minify --format=iife --legal-comments=eof --outfile=../docs/architecture.js"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

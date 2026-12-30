@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>How Trine works</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap"
+    />
+    <link rel="stylesheet" href="architecture.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>How Trine works</h1>
+        <a href="index.html">See all 400 crashes</a>
+      </header>
+      <div id="stage">
+        <canvas id="scene" role="img" aria-label="Three servers in 3D. Entries stack up on each one until the main server dies and a backup takes over."></canvas>
+        <div id="labels"></div>
+        <p id="say"></p>
+        <aside id="about" aria-live="polite"></aside>
+      </div>
+      <div id="controls">
+        <button id="play">Pause</button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the run" />
+        <button id="next">Another crash</button>
+      </div>
+      <div id="rules" role="group" aria-label="Rules"></div>
+    </main>
+    <script src="data.js"></script>
+    <script src="architecture.js"></script>
+  </body>
+</html>
