@@ -93,7 +93,10 @@ private:
         const auto saved = primary_.log().entries().first(reported_);
         const auto recovered = std::ranges::count_if(
             saved, [&](const Entry& entry) { return survivor.contains(entry); });
-        return {reported_, static_cast<Index>(recovered), chosen};
+        const bool at_risk = std::ranges::any_of(backups_, [&](const Backup& backup) {
+            return backup.log().last_index() < reported_;
+        });
+        return {reported_, static_cast<Index>(recovered), chosen, at_risk};
     }
 
     void emit(Event::Kind kind, std::size_t backup, Index index) const {

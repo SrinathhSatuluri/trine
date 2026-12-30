@@ -100,15 +100,17 @@ int compare(Arguments& arguments) {
     }
 
     std::cout << std::left << std::setw(18) << "protocol" << std::right << std::setw(10)
-              << "crashes" << std::setw(12) << "lost data" << std::setw(16)
-              << "entries lost" << "   first bad seed\n";
+              << "crashes" << std::setw(10) << "at risk" << std::setw(12) << "lost data"
+              << std::setw(16) << "entries lost" << "   first bad seed\n";
     for (const Protocol& protocol : kProtocols) {
+        std::uint64_t at_risk = 0;
         std::uint64_t failures = 0;
         std::uint64_t entries_lost = 0;
         std::optional<std::uint64_t> first_failure;
         for (std::uint64_t run = 0; run < runs; ++run) {
             const auto scenario = Scenario::from_seed(first_seed + run);
             const auto outcome = simulate(scenario, protocol);
+            at_risk += outcome.at_risk;
             if (outcome.lost() > 0) {
                 ++failures;
                 entries_lost += outcome.lost();
@@ -117,8 +119,8 @@ int compare(Arguments& arguments) {
             if (csv_path) write_csv_row(csv, scenario, protocol, outcome);
         }
         std::cout << std::left << std::setw(18) << protocol.name << std::right
-                  << std::setw(10) << runs << std::setw(12) << failures << std::setw(16)
-                  << entries_lost << "   "
+                  << std::setw(10) << runs << std::setw(10) << at_risk << std::setw(12)
+                  << failures << std::setw(16) << entries_lost << "   "
                   << (first_failure ? std::to_string(*first_failure) : "none") << '\n';
     }
     if (csv_path && !csv.flush()) throw std::runtime_error("failed writing " + *csv_path);

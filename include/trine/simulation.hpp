@@ -24,6 +24,7 @@ struct Outcome {
     Index saved;      // What the client was told is safe.
     Index recovered;  // How much of that the new primary really has.
     std::size_t promoted;
+    bool at_risk;  // At least one backup was missing a saved entry.
 
     [[nodiscard]] Index lost() const noexcept { return saved - recovered; }
 };

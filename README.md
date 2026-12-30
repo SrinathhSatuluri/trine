@@ -52,6 +52,8 @@ Each dot is one of 400 real runs, placed by network delay, message loss and writ
 | `quorum` | two of three servers have it | either backup | 8.0% |
 | `quorum+longest` | two of three servers have it | the longest log | **0%** |
 
+Not every crash is dangerous. Under both quorum rules, 1,655 of the 10,000 left at least one backup without a saved entry. Those are the crashes that put the promotion rule to the test: `quorum` lost data in 798 of them, `quorum+longest` in none.
+
 **A second copy is not enough. The right copy has to take over.**
 
 Logs have no gaps, so the longest one contains everything the other does. If a saved entry is on either backup, it is on the longest.
@@ -69,7 +71,7 @@ ctest --test-dir build -C Release --output-on-failure
 ./build/bin/trine replay 29    # step through a crash that breaks quorum
 ```
 
-The tests require zero losses from `quorum+longest` over 20,000 seeds. They also require the two weaker protocols to fail, so a simulator that stops catching bugs fails too.
+The tests require zero losses from `quorum+longest` over 20,000 seeds. They also require the two weaker protocols to fail, so a simulator that stops catching bugs fails too, and they check that enough of the crashes were dangerous.
 
 ## Project layout
 

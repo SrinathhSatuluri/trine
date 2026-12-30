@@ -35,6 +35,18 @@ void simulator_catches_the_weaker_protocols() {
     CHECK(primary > quorum);
 }
 
+// A crash only tests the promise if some backup was missing a saved entry.
+void safe_protocol_survives_real_danger() {
+    std::uint64_t at_risk = 0;
+    for (std::uint64_t seed = 1; seed <= kSeeds; ++seed) {
+        const auto scenario = Scenario::from_seed(seed);
+        at_risk += simulate(scenario, kQuorumLongest).at_risk;
+        const auto weaker = simulate(scenario, kQuorum);
+        CHECK(weaker.lost() == 0 || weaker.at_risk);
+    }
+    CHECK(at_risk > 1'000);
+}
+
 // Never saying "saved" would also lose nothing, so make sure writes do get through.
 void safe_protocol_still_makes_progress() {
     Index saved = 0;
@@ -74,6 +86,7 @@ void seed_replays_the_same_crash() {
 int main() {
     quorum_with_longest_log_never_loses_data();
     simulator_catches_the_weaker_protocols();
+    safe_protocol_survives_real_danger();
     safe_protocol_still_makes_progress();
     perfect_network_loses_nothing();
     seed_replays_the_same_crash();
