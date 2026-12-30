@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { FAILOVER_DELAY, describe, readRun } from "./run.js";
+import { FAILOVER_DELAY, readRun } from "./run.js";
 
 const REPO = "https://github.com/SrinathhSatuluri/trine/blob/main/";
 const $ = (id) => document.getElementById(id);
@@ -15,11 +15,11 @@ const RULES = [
 
 const PARTS = {
   client: {
-    name: "Client",
+    name: "You",
     at: [-4.7, 0, 0],
     size: 1.25,
-    title: "What the client was told",
-    text: "Each outline is an entry the client was told is saved. After the crash, every one of them must still exist.",
+    title: "What you were told",
+    text: "Each outline is an edit you were told is saved. After the crash, every one of them must still exist.",
     file: "src/simulation.cpp",
   },
   primary: {
@@ -289,14 +289,14 @@ function select(key) {
   for (const [k, button] of Object.entries(labels)) button.setAttribute("aria-pressed", k === key);
 }
 const count = (list, at) => list.filter((t) => t <= at).length;
-const entries = (n) => `${n} ${n === 1 ? "entry" : "entries"}`;
+const entries = (n) => `${n} ${n === 1 ? "edit" : "edits"}`;
 const point = new THREE.Vector3();
 let said = "";
 function write(at) {
   const over = at >= run.crashAt + FAILOVER_DELAY,
     dead = at >= run.crashAt;
   const status = {
-    client: `${count(run.told, at)} reported saved`,
+    client: `${count(run.told, at)} marked saved`,
     primary: dead ? "dead" : entries(count(run.wrote, at)),
     network: "loses and delays",
   };
@@ -316,7 +316,11 @@ function write(at) {
     point.set(x, 0, z + reach).project(camera);
     button.style.transform = `translate(${((point.x + 1) / 2) * w}px, ${((1 - point.y) / 2) * h + 8}px) translateX(-50%)`;
   }
-  const text = describe(run, at);
+  const step = run.steps.findLastIndex((s) => s.at <= at);
+  const text =
+    step < 0
+      ? "Watch what happens to your edits."
+      : `${run.steps[step].text}<small>Step ${step + 1} of ${run.steps.length}</small>`;
   if (text !== said) $("say").innerHTML = said = text;
 }
 
@@ -327,16 +331,23 @@ const runs = window.TRINE.runs.filter((raw) => {
 });
 let raw = runs.find((r) => r.s === 29) ?? runs[0],
   now = 0,
+  hold = 0, // Seconds left to read the current step.
   playing = !still;
+
+const manual = () => $("speed").value === "step";
+const pace = () => (manual() ? 0.6 : +$("speed").value);
+// Time to read a caption at an easy pace.
+const reading = (text) => (1.2 + text.split(" ").length * 0.27) * (0.6 / pace());
 
 function load() {
   run = readRun(raw, rule);
   build();
   now = still ? run.end : 0;
+  hold = 0;
 }
 function setPlaying(on) {
   playing = on;
-  $("play").textContent = on ? "Pause" : "Play";
+  $("play").textContent = on ? "Pause" : manual() ? "Next" : "Play";
 }
 function pickRule(k) {
   rule = k;
@@ -350,7 +361,9 @@ $("play").onclick = () => {
   if (!playing && now >= run.end) now = 0;
   setPlaying(!playing);
 };
+$("speed").onchange = () => setPlaying(playing);
 $("scrub").oninput = (e) => {
+  hold = 0;
   now = (e.target.value / 1000) * run.end;
   setPlaying(false);
 };
@@ -398,9 +411,17 @@ let last = 0;
 function frame(time) {
   const step = Math.min(0.05, (time - last) / 1000 || 0);
   last = time;
-  if (playing) {
+  if (playing && hold > 0) hold -= step;
+  else if (playing) {
+    const before = now;
     // Slow down around the crash, where the story is.
-    now += step * $("speed").value * (now > run.crashAt - 4 ? 7 : run.crashAt / 11);
+    now += step * pace() * (now > run.crashAt - 4 ? 7 : run.crashAt / 11);
+    const stop = run.steps.find((s) => s.at > before && s.at <= now);
+    if (stop) {
+      now = stop.at;
+      if (manual()) setPlaying(false);
+      else hold = reading(stop.text);
+    }
     if (now >= run.end) {
       now = run.end;
       setPlaying(false);

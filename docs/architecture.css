@@ -138,6 +138,12 @@ button:hover {
   font-size: 18px;
   pointer-events: none;
 }
+#say small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--mute);
+}
 #about {
   position: absolute;
   right: 0;
@@ -202,7 +208,7 @@ button:hover {
     max-width: none;
   }
   #say {
-    min-height: 5em;
+    min-height: 7em;
   }
   #about {
     padding: 12px 0 16px;

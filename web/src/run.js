@@ -21,7 +21,6 @@ export function readRun(raw, rule) {
     told: [],
     held: [[], []],
     packets: [],
-    notes: [],
   };
   const fill = (list, upTo, at) => {
     for (let n = list.length || 1; n <= upTo; n++) list[n] = at;
@@ -32,10 +31,8 @@ export function readRun(raw, rule) {
     if (kind === WRITE) {
       fill(run.wrote, n, at);
       if (rule === 0) fill(run.told, n, at);
-      run.notes.push([at, `The main server writes entry ${n}${rule ? "" : " and says it is saved"}.`]);
     } else if (kind === DROP) {
       run.packets.push({ kind: "drop", from: at, to: at + 14, who, n });
-      run.notes.push([at + 5, `The network loses entry ${n} on its way to backup ${who + 1}.`]);
     } else if (kind === STORE) {
       // The export has arrivals only, so take the latest send that could have made it.
       let sent = run.wrote[n];
@@ -43,7 +40,6 @@ export function readRun(raw, rule) {
       if (resend > sent) sent = resend;
       fill(run.held[who], n, at);
       run.packets.push({ kind: "send", from: Math.min(sent, at - 3), to: at, who, n });
-      run.notes.push([at, `Backup ${who + 1} now has everything up to entry ${n}.`]);
     } else if (kind === SAVED && rule) {
       const holder = [0, 1]
         .filter((b) => run.held[b][n] !== undefined)
@@ -51,27 +47,87 @@ export function readRun(raw, rule) {
       const from = Math.max(run.held[holder]?.[n] ?? at - 4, at - raw.d);
       run.packets.push({ kind: "ack", from: Math.min(from, at - 3), to: at, who: holder ?? 0, n });
       fill(run.told, n, at);
-      run.notes.push([at, `Two servers have it, so entry ${n} is reported as saved.`]);
     }
   }
-  run.notes.sort((a, b) => a[0] - b[0]);
+  run.steps = tell(run, rule);
   return run;
 }
 
-export function describe(run, at) {
-  if (at >= run.crashAt + FAILOVER_DELAY) {
-    const lost = run.saved - run.recovered,
-      who = `Backup ${run.promoted + 1} takes over.`;
-    if (!lost) return `${who} Everything reported as saved is still there.`;
-    const what =
-      lost === 1 ? `Entry ${run.saved} is gone` : `Entries ${run.recovered + 1} to ${run.saved} are gone`;
-    return `${who} <b>${what}</b>, after being reported as saved.`;
+const edits = (n) => `${n} ${n === 1 ? "edit" : "edits"}`;
+const span = (a, b) => (a === b ? `Edit ${a} is` : `Edits ${a} to ${b} are`);
+
+// The run as a handful of steps, each with a moment to stop at and a caption.
+function tell(run, rule) {
+  const steps = [];
+  const add = (at, text) => {
+    if (at < run.crashAt) steps.push({ at, text });
+  };
+  const has = (b, at) => run.held[b].filter((t) => t <= at).length;
+
+  add(
+    run.wrote[1] + 5,
+    rule
+      ? "You make an edit. The main server stores it and sends a copy to each backup."
+      : "You make an edit. The main server stores it and tells you it is saved right away.",
+  );
+
+  if (rule) {
+    // The first promise shows the rule. The last one is what the crash puts at risk.
+    const last = run.told.length - 1;
+    for (const n of new Set([1, last])) {
+      const at = run.told[n];
+      if (at === undefined) continue;
+      const holders = [0, 1].filter((b) => run.held[b][n] <= at).map((b) => `Backup ${b + 1}`);
+      add(
+        at + 4,
+        `The main server and ${holders.join(" and ")} ${holders.length > 1 ? "all" : "both"} have edit ${n}, so you are told it is saved.`,
+      );
+    }
   }
-  if (at >= run.crashAt) return "<b>The main server dies.</b> Messages already on the way can still land.";
-  let text = "Waiting for the first write.";
-  for (const [t, note] of run.notes) {
-    if (t > at) break;
-    text = note;
+
+  // Prefer a loss after the opening, so it does not talk over the first edit.
+  const drops = run.packets.filter((p) => p.kind === "drop"),
+    drop = drops.find((p) => p.n > 1) ?? drops[0];
+  if (drop)
+    add(
+      drop.from + 8,
+      `The network loses a copy of edit ${drop.n} on its way to Backup ${drop.who + 1}. The main server will try again.`,
+    );
+
+  for (let at = 0; at < run.crashAt; at++) {
+    const count = [has(0, at), has(1, at)];
+    if (Math.abs(count[0] - count[1]) < 2) continue;
+    const slow = count[0] < count[1] ? 0 : 1;
+    add(
+      at + 4,
+      `Backup ${slow + 1} is falling behind. It has ${edits(has(slow, at + 4))}, and Backup ${2 - slow} has ${has(1 - slow, at + 4)}.`,
+    );
+    break;
   }
-  return text;
+
+  steps.sort((a, b) => a.at - b.at);
+  steps.push({ at: run.crashAt + 6, text: "<b>The main server dies.</b> One of the backups has to take over." });
+
+  const chosen = run.promoted,
+    over = run.crashAt + FAILOVER_DELAY,
+    mine = has(chosen, over),
+    other = has(1 - chosen, over);
+  const why =
+    rule === 2 && mine > other
+      ? `, because it has the most edits: ${mine}.`
+      : mine < other
+        ? `, but it was behind. It has only ${edits(mine)}.`
+        : `. It has ${edits(mine)}.`;
+  steps.push({ at: over + 6, text: `Backup ${chosen + 1} takes over${why}` });
+
+  const lost = run.saved - run.recovered;
+  steps.push({
+    at: over + 14,
+    text: lost
+      ? `<b>${span(run.recovered + 1, run.saved)} gone</b>, even though you were told ${lost === 1 ? "it was" : "they were"} saved.${other >= run.saved ? ` Backup ${2 - chosen} had ${lost === 1 ? "it" : "them"}.` : ""}`
+      : "Every edit you were told was saved is still there.",
+  });
+  // Two steps can share a moment. Keep them in order and apart.
+  for (let i = 1; i < steps.length; i++) steps[i].at = Math.max(steps[i].at, steps[i - 1].at + 1);
+  return steps;
 }
